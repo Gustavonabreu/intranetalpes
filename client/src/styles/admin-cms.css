@@ -401,6 +401,20 @@
   top: 6px;
 }
 
+/* Previa da imagem de Clientes e Projetos: inteira, como no Dashboard. */
+.clientes-admin-preview {
+  background: linear-gradient(135deg, #041531 0%, #0e2f67 100%);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.clientes-admin-preview img {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
 .hero-tag {
   background: #0e4699;
   border-radius: 999px;

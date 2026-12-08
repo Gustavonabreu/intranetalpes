@@ -88,7 +88,7 @@ const PASSOS: PassoTour[] = [
   {
     alvo: 'sistemas',
     titulo: 'Sistemas Alpes',
-    texto: 'Acesso rápido aos outros sistemas do grupo: Apex Sistema, Apex BI e Apex Demandas e Projetos.'
+    texto: 'Acesso rápido aos outros sistemas do grupo: Apex Core, Apex BI e Apex Flow.'
   },
   {
     alvo: 'notificacoes',

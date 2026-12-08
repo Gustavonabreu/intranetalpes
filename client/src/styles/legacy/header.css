@@ -160,7 +160,9 @@ a.sistema-item:hover .sistema-externo {
     color: #fff; /* Fica mais claro no hover */
 }
 
-.header-btn .fa-bell {
+/* Icones do header sempre brancos (o nav.css deixa o botao cinza no tema claro). */
+.header-btn .fa-bell,
+.header-btn .fa-circle-question {
     color: #fff;
 }
 

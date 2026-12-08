@@ -27,6 +27,7 @@ type Noticia = {
 
 type IntranetConfig = {
   imagem_inicial_url?: string | null;
+  clientes_imagem_url?: string | null;
 };
 
 type Project = {
@@ -99,6 +100,8 @@ export function DashboardPage() {
   const [avisosPausados, setAvisosPausados] = useState(false);
   const toqueInicioX = useRef<number | null>(null);
   const [heroImage, setHeroImage] = useState(defaultHeroImage);
+  // Imagem de Clientes e Projetos: trocada pelo admin; sem configuracao usa a padrao.
+  const [clientesImage, setClientesImage] = useState(clientesMapImage);
 
   function resolveMediaUrl(url: string) {
     if (!url) return '';
@@ -186,6 +189,9 @@ export function DashboardPage() {
         const config = await legacyGetJson<IntranetConfig>('/api/intranet-config/');
         if (mounted && config?.imagem_inicial_url) {
           setHeroImage(resolveMediaUrl(config.imagem_inicial_url));
+        }
+        if (mounted && config?.clientes_imagem_url) {
+          setClientesImage(resolveMediaUrl(config.clientes_imagem_url));
         }
       } catch {}
     }
@@ -450,7 +456,7 @@ export function DashboardPage() {
         </div>
 
         <div className="clientes-map-shell">
-          <img className="clientes-map-bg" src={clientesMapImage} alt="Mapa de clientes e projetos" />
+          <img className="clientes-map-bg" src={clientesImage} alt="Mapa de clientes e projetos" />
           <div className="clientes-map-layer clientes-map-grid">
             {projects.map((project) => (
               <div key={project.id} className="clientes-item-static">

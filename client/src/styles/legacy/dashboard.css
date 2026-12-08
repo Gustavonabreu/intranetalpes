@@ -112,16 +112,13 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: linear-gradient(135deg, #041531 0%, #0e2f67 100%);
-  min-height: 360px;
 }
 
+/* A imagem ja traz os logos: mostra sempre inteira, na proporcao original (sem altura minima, que cortava as laterais). */
 .clientes-map-bg {
   width: 100%;
   height: auto;
-  min-height: 360px;
-  max-height: 520px;
   display: block;
-  object-fit: cover;
   opacity: 0.9;
 }
 
@@ -185,19 +182,6 @@
 @media (max-width: 1200px) {
   .clientes-map-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1500px) {
-  .clientes-map-shell {
-    min-height: 280px;
-  }
-
-  .clientes-map-bg {
-    min-height: 280px;
-    max-height: 420px;
-    object-fit: contain;
-    background: #0e2f67;
   }
 }
 

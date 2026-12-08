@@ -1075,6 +1075,15 @@ async function ensureFeatureTables() {
       console.error('Falha ao adicionar coluna sobre_video_url em intranet_config:', error);
     }
   }
+  // Imagem da secao "Clientes e Projetos" do dashboard (vazio = imagem padrao do front).
+  try {
+    await mysqlPool.query(`ALTER TABLE intranet_config ADD COLUMN clientes_imagem_url TEXT NULL`);
+  } catch (error: any) {
+    if (error?.code !== 'ER_DUP_FIELDNAME') {
+      migrationFailed = true;
+      console.error('Falha ao adicionar coluna clientes_imagem_url em intranet_config:', error);
+    }
+  }
   // Tema festivo da intranet: auto (pela data), nenhum, halloween ou natal.
   try {
     await mysqlPool.query(
@@ -1599,7 +1608,7 @@ router.get('/intranet-config', async (req: Request, res: Response) => {
 
   try {
     const [rows] = await mysqlPool.query(
-      `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, updated_by, updated_at
+      `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, clientes_imagem_url, updated_by, updated_at
        FROM intranet_config
        ORDER BY id DESC
        LIMIT 1`
@@ -2208,7 +2217,7 @@ router.get('/admin/intranet/config', async (req: Request, res: Response) => {
   await ensureFeatureTables();
 
   const [rows] = await mysqlPool.query(
-    `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, tema_festivo, updated_by, updated_at
+    `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, clientes_imagem_url, tema_festivo, updated_by, updated_at
      FROM intranet_config
      ORDER BY id DESC
      LIMIT 1`
@@ -2223,7 +2232,7 @@ router.put('/admin/intranet/config', async (req: Request, res: Response) => {
   await ensureFeatureTables();
 
   const [rows] = await mysqlPool.query(
-    `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, tema_festivo
+    `SELECT id, imagem_inicial_url, fala_alpes_video_url, sobre_video_url, clientes_imagem_url, tema_festivo
      FROM intranet_config
      ORDER BY id DESC
      LIMIT 1`
@@ -2235,6 +2244,11 @@ router.put('/admin/intranet/config', async (req: Request, res: Response) => {
     req.body?.imagem_inicial_url !== undefined
       ? String(req.body.imagem_inicial_url || '').trim() || null
       : current?.imagem_inicial_url ?? null;
+
+  const clientesImagemUrl =
+    req.body?.clientes_imagem_url !== undefined
+      ? String(req.body.clientes_imagem_url || '').trim() || null
+      : current?.clientes_imagem_url ?? null;
 
   let falaAlpesVideoUrl = current?.fala_alpes_video_url ?? null;
   if (req.body?.fala_alpes_video_url !== undefined) {
@@ -2273,17 +2287,17 @@ router.put('/admin/intranet/config', async (req: Request, res: Response) => {
   if (!current) {
     await mysqlPool.query(
       `INSERT INTO intranet_config
-         (imagem_inicial_url, fala_alpes_video_url, sobre_video_url, tema_festivo, updated_by)
-       VALUES (?, ?, ?, ?, ?)`,
-      [imagemInicialUrl, falaAlpesVideoUrl, sobreVideoUrl, temaFestivo, session.user.login]
+         (imagem_inicial_url, fala_alpes_video_url, sobre_video_url, clientes_imagem_url, tema_festivo, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [imagemInicialUrl, falaAlpesVideoUrl, sobreVideoUrl, clientesImagemUrl, temaFestivo, session.user.login]
     );
   } else {
     await mysqlPool.query(
       `UPDATE intranet_config
-       SET imagem_inicial_url = ?, fala_alpes_video_url = ?, sobre_video_url = ?, tema_festivo = ?,
-           updated_by = ?
+       SET imagem_inicial_url = ?, fala_alpes_video_url = ?, sobre_video_url = ?, clientes_imagem_url = ?,
+           tema_festivo = ?, updated_by = ?
        WHERE id = ?`,
-      [imagemInicialUrl, falaAlpesVideoUrl, sobreVideoUrl, temaFestivo, session.user.login, current.id]
+      [imagemInicialUrl, falaAlpesVideoUrl, sobreVideoUrl, clientesImagemUrl, temaFestivo, session.user.login, current.id]
     );
   }
 

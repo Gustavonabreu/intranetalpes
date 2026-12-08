@@ -9,6 +9,7 @@ import {
   ListOrdered,
   PartyPopper,
   Images,
+  Handshake,
   Sparkles,
   UploadCloud,
   Youtube,
@@ -38,14 +39,26 @@ import {
   SedeAlvo
 } from '../components/AdminEventosCalendario';
 import '../styles/admin-cms.css';
+import clientesImagemPadrao from '../assets/brand/clientes-map.png';
 
-type ModalType = 'imagem' | 'eventos' | 'falaAlpes' | 'setores' | 'sobre' | 'campanhas' | 'tema' | 'galeria' | null;
+type ModalType =
+  | 'imagem'
+  | 'clientes'
+  | 'eventos'
+  | 'falaAlpes'
+  | 'setores'
+  | 'sobre'
+  | 'campanhas'
+  | 'tema'
+  | 'galeria'
+  | null;
 
 type IntranetConfig = {
   id?: number;
   imagem_inicial_url?: string | null;
   fala_alpes_video_url?: string | null;
   sobre_video_url?: string | null;
+  clientes_imagem_url?: string | null;
   tema_festivo?: TemaFestivoModo | null;
 };
 
@@ -99,6 +112,8 @@ export function AdminIntranetPage() {
   const [heroDragOver, setHeroDragOver] = useState(false);
   const [falaAlpesVideoUrl, setFalaAlpesVideoUrl] = useState('');
   const [sobreVideoUrl, setSobreVideoUrl] = useState('');
+  const [clientesUrl, setClientesUrl] = useState('');
+  const [clientesDragOver, setClientesDragOver] = useState(false);
 
   useBodyScrollLock(activeModal !== null);
 
@@ -125,6 +140,12 @@ export function AdminIntranetPage() {
       title: 'Imagem Inicial',
       description: 'Altere o banner principal da intranet',
       icon: <ImageIcon size={36} />
+    },
+    {
+      id: 'clientes' as const,
+      title: 'Clientes e Projetos',
+      description: 'Imagem com os logos de clientes e projetos do Dashboard',
+      icon: <Handshake size={36} />
     },
     {
       id: 'eventos' as const,
@@ -199,6 +220,7 @@ export function AdminIntranetPage() {
       setHeroUrl(resolveMediaUrl(asText(config.imagem_inicial_url)));
       setFalaAlpesVideoUrl(asText(config.fala_alpes_video_url));
       setSobreVideoUrl(asText(config.sobre_video_url));
+      setClientesUrl(resolveMediaUrl(asText(config.clientes_imagem_url)));
       setTemaFestivoModo(config.tema_festivo || 'auto');
       applyEventos(events);
       setForbidden(false);
@@ -335,6 +357,38 @@ export function AdminIntranetPage() {
       setActiveModal(null);
     } catch (error) {
       avisar(mensagemDeErro(error, 'Falha ao salvar o video.'), 'erro');
+    }
+  }
+
+  async function salvarClientesImagem(url = clientesUrl) {
+    try {
+      await legacyMutateJson<{ success: boolean }>('PUT', '/api/admin/intranet/config', {
+        clientes_imagem_url: url.trim()
+      });
+      setClientesUrl(url.trim());
+      avisar(url.trim() ? 'Imagem de Clientes e Projetos atualizada.' : 'Imagem padrao restaurada.');
+      setActiveModal(null);
+    } catch (error) {
+      avisar(mensagemDeErro(error, 'Falha ao salvar a imagem.'), 'erro');
+    }
+  }
+
+  async function enviarClientesArquivo(file?: File | null) {
+    if (!file) return;
+    const problema = validarImagemUpload(file);
+    if (problema) {
+      avisar(problema, 'erro');
+      return;
+    }
+    try {
+      setUploading(true);
+      const url = await uploadImageFile(file, 'intranet/clientes');
+      setClientesUrl(url);
+      avisar('Imagem enviada. Confira a previa e clique em "Salvar imagem" para publicar.', 'info');
+    } catch (error) {
+      avisar(mensagemDeErro(error, 'Falha ao enviar imagem.'), 'erro');
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -678,6 +732,90 @@ export function AdminIntranetPage() {
     );
   }
 
+  function renderClientesContent() {
+    const previa = clientesUrl.trim() || clientesImagemPadrao;
+    return (
+      <div className="admin-block hero-admin">
+        <h3>Clientes e Projetos (Dashboard)</h3>
+
+        <div className="hero-guia">
+          <p>
+            <strong>A imagem aparece inteira, sem cortes</strong>, ocupando a largura da secao. A
+            altura acompanha a proporcao da imagem.
+          </p>
+          <ul>
+            <li>Use uma imagem horizontal, por exemplo 1920 × 550 px (a atual tem 1280 × 366).</li>
+            <li>JPG, PNG ou WEBP, ate 5 MB.</li>
+            <li>Os logos ja devem estar na propria imagem.</li>
+          </ul>
+        </div>
+
+        <div className="clientes-admin-preview">
+          <img src={previa} alt="Previa da imagem de Clientes e Projetos" />
+          {!clientesUrl.trim() ? <span className="hero-tag">Imagem padrao</span> : null}
+        </div>
+
+        <label
+          className={`hero-drop${clientesDragOver ? ' is-over' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setClientesDragOver(true);
+          }}
+          onDragLeave={() => setClientesDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setClientesDragOver(false);
+            enviarClientesArquivo(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              enviarClientesArquivo(file);
+            }}
+          />
+          <UploadCloud size={28} />
+          <span>
+            <strong>Clique para escolher</strong> ou arraste a imagem aqui
+          </span>
+          <small>JPG, PNG ou WEBP · ate 5 MB</small>
+        </label>
+        {uploading ? <small className="hero-meta">Enviando imagem...</small> : null}
+
+        <label className="agenda-field">
+          <span>Ou cole a URL de uma imagem</span>
+          <input
+            placeholder="https://..."
+            value={clientesUrl}
+            onChange={(e) => setClientesUrl(e.target.value)}
+          />
+        </label>
+
+        <div className="agenda-form-actions">
+          <button
+            type="button"
+            className="admin-btn secondary"
+            onClick={() => salvarClientesImagem('')}
+            disabled={!clientesUrl.trim()}
+          >
+            Usar imagem padrao
+          </button>
+          <button
+            type="button"
+            className="admin-btn primary"
+            onClick={() => salvarClientesImagem()}
+            disabled={uploading}
+          >
+            Salvar imagem
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function renderSobreContent() {
     return (
       <div className="admin-block">
@@ -825,6 +963,8 @@ export function AdminIntranetPage() {
     switch (activeModal) {
       case 'imagem':
         return renderImagemContent();
+      case 'clientes':
+        return renderClientesContent();
       case 'eventos':
         return renderEventosContent();
       case 'falaAlpes':
